@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Buy Now, Pay Later — Transparency Simulator</title>
+  <style>
+    :root{
+      --bg:#0f172a;        /* slate-900 */
+      --card:#111827;      /* gray-900 */
+      --ink:#e5e7eb;       /* gray-200 */
+      --muted:#9ca3af;     /* gray-400 */
+      --accent:#00adef;    /* Affirm blue (approx) */
+      --accent2:#7ff0d6;   /* mint */
+      --danger:#ef4444;    /* red-500 */
+      --ok:#10b981;        /* emerald-500 */
+      --warn:#f59e0b;      /* amber-500 */
+      --shadow: 0 10px 25px rgba(0,0,0,.35);
+    }
+    *{box-sizing:border-box}
+    body{margin:0; background:linear-gradient(180deg,#0b1225 0%, #0f172a 100%); color:var(--ink); font:16px/1.5 Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji"}
+    .wrap{max-width:1100px; margin:32px auto; padding:0 16px}
+    header{display:flex; gap:16px; align-items:center; margin-bottom:24px}
+    .logo{width:44px; height:44px; border-radius:12px; background:radial-gradient(ellipse at 30% 30%, var(--accent2), var(--accent)); box-shadow: var(--shadow)}
+    h1{font-size:clamp(20px,3vw,30px); margin:0}
+    .sub{color:var(--muted)}
+    .grid{display:grid; gap:16px}
+    @media(min-width:960px){ .grid{grid-template-columns: 360px 1fr} }
+
+    .card{background:linear-gradient(180deg,#0b1225 0%, #0e152b 100%); border:1px solid #1f2937; border-radius:20px; padding:18px; box-shadow: var(--shadow)}
+    .card h2{margin:0 0 10px; font-size:18px}
+    label{display:block; font-size:13px; color:var(--muted); margin-top:12px}
+    input[type="number"], select{width:100%; padding:10px 12px; border-radius:12px; border:1px solid #283548; background:#0b1225; color:var(--ink)}
+    .row{display:flex; gap:10px}
+    .row > *{flex:1}
+
+    .kpis{display:grid; gap:10px; grid-template-columns: repeat(auto-fit, minmax(180px,1fr)); margin-top:12px}
+    .kpi{background:#0b1225; border:1px dashed #24324d; border-radius:14px; padding:10px}
+    .kpi .v{font-weight:700; font-size:18px}
+    .kpi small{color:var(--muted)}
+
+    table{width:100%; border-collapse:collapse; margin-top:12px; font-size:14px}
+    th, td{padding:10px; border-bottom:1px solid #1f2937; text-align:right}
+    th:first-child, td:first-child{text-align:left}
+
+    .legend{display:flex; gap:10px; flex-wrap:wrap; margin:10px 0}
+    .dot{width:10px; height:10px; border-radius:999px; display:inline-block; margin-right:6px}
+
+    .graph{height:220px; position:relative; border:1px solid #1f2937; border-radius:12px; margin-top:10px; background:repeating-linear-gradient( to top, rgba(255,255,255,.03) 0 1px, transparent 1px 36px)}
+    .line{position:absolute; inset:0}
+    svg{width:100%; height:100%}
+    /* Clarity: distinctive line styles + hover emphasis */
+    .line path{transition:all .2s ease-in-out}
+    .line path:hover{stroke-width:3.6; filter:drop-shadow(0 0 6px currentColor)}
+
+    .badge{display:inline-flex; align-items:center; gap:6px; padding:4px 8px; border-radius:999px; font-size:12px; border:1px solid #24324d; color:var(--muted)}
+    .btn{cursor:pointer; border:0; padding:10px 14px; border-radius:12px; background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#0b1225; font-weight:700; box-shadow: var(--shadow)}
+    .btn:active{transform:translateY(1px)}
+    .muted{color:var(--muted)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo"></div>
+      <div>
+        <h1>Buy Now, Pay Later — Transparency Simulator</h1>
+        <div class="sub">Explore the true cost of different payment options. No fine print — just math you can see.</div>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- Controls -->
+      <section class="card" aria-labelledby="controls-title">
+        <h2 id="controls-title">Your Purchase</h2>
+        <label>Item price ($)
+          <input id="price" type="number" min="1" step="1" value="1200" />
+        </label>
+        <label>Down payment ($)
+          <input id="down" type="number" min="0" step="1" value="0" />
+        </label>
+        <div class="row">
+          <label>Repayment months
+            <input id="months" type="number" min="1" step="1" value="12" />
+          </label>
+          <label>Credit score (simulated)
+            <input id="score" type="number" min="300" max="850" step="10" value="720" />
+          </label>
+        </div>
+
+        <h2 style="margin-top:18px">Rates & Settings</h2>
+        <div class="row">
+          <label>Affirm simple APR (%)
+            <input id="affirmAPR" type="number" min="0" step="0.1" value="10" />
+          </label>
+          <label>Credit card APR (%)
+            <input id="cardAPR" type="number" min="0" step="0.1" value="19.99" />
+          </label>
+        </div>
+        <div class="row">
+          <label>Store financing APR (%)
+            <input id="storeAPR" type="number" min="0" step="0.1" value="24.99" />
+          </label>
+          <label>Promo months (deferred interest)
+            <input id="promo" type="number" min="0" step="1" value="6" />
+          </label>
+        </div>
+
+        <div style="display:flex; gap:10px; margin-top:16px; flex-wrap:wrap">
+          <button id="exportBtn" class="btn">Export Scenario (JSON)</button>
+          <span class="badge" title="Educational model only. For illustration; not financial advice.">ℹ️ Educational model</span>
+        </div>
+      </section>
+
+      <!-- Results -->
+      <section class="card" aria-labelledby="results-title">
+        <h2 id="results-title">Results</h2>
+
+        <div class="kpis" id="kpis"></div>
+
+        <div class="legend">
+          <span class="badge"><span class="dot" style="background:var(--ok)"></span>Pay Now</span>
+          <span class="badge"><span class="dot" style="background:var(--accent)"></span>Affirm (simple interest)</span>
+          <span class="badge"><span class="dot" style="background:var(--warn)"></span>Store financing (deferred)</span>
+          <span class="badge"><span class="dot" style="background:var(--danger)"></span>Credit card (compounding)</span>
+        </div>
+
+        <div class="graph" id="graph" aria-label="Balance over time graph"></div>
+
+        <table id="table">
+          <thead>
+            <tr>
+              <th>Option</th>
+              <th>Monthly Payment</th>
+              <th>Total Interest</th>
+              <th>Total Paid</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+
+        <p class="muted" style="margin-top:10px">This simulator illustrates differences between <strong>simple</strong> and <strong>compounding</strong> interest and a common <strong>deferred interest</strong> promo. Real offers vary by lender, partner, creditworthiness, and jurisdiction.</p>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    // --- Utility math helpers ---
+    const clamp = (v,min,max)=>Math.max(min,Math.min(max,v));
+
+    function amortizedMonthly(P, annualAPR, months){
+      if(months<=0) return P;
+      const i = (annualAPR/100)/12;
+      if(i === 0) return P / months;
+      return P * i / (1 - Math.pow(1+i, -months));
+    }
+
+    function simpleMonthly(P, annualAPR, months){
+      const totalInterest = P * (annualAPR/100) * (months/12);
+      return (P + totalInterest) / months;
+    }
+
+    function storeFinancing(P, annualAPR, months, promoMonths){
+      if(months <= promoMonths){
+        return { monthly: P / months, totalInterest: 0, totalPaid: P, note: `Paid within ${promoMonths} mo promo — no interest` };
+      } else {
+        const monthly = amortizedMonthly(P, annualAPR, months);
+        const totalPaid = monthly * months;
+        const totalInterest = totalPaid - P;
+        return { monthly, totalInterest, totalPaid, note: `Missed promo — interest from day 1 at ${annualAPR}% APR` };
+      }
+    }
+
+    function balancesSimple(P, apr, months){
+      const m = simpleMonthly(P, apr, months);
+      const arr=[P];
+      let bal=P;
+      for(let k=1;k<=months;k++){
+        const monthlyInterest = (apr/100/12)*P; // simple interest calculated on original principal
+        bal = bal + monthlyInterest - m;
+        arr.push(Math.max(0, bal));
+      }
+      return arr;
+    }
+    function balancesAmortized(P, apr, months){
+      const i = (apr/100)/12;
+      const pay = amortizedMonthly(P, apr, months);
+      const arr=[P];
+      let bal=P;
+      for(let k=1;k<=months;k++){
+        const interest = bal * i;
+        const principal = pay - interest;
+        bal = Math.max(0, bal - principal);
+        arr.push(bal);
+      }
+      return arr;
+    }
+
+    const el = id => document.getElementById(id);
+
+    function compute(){
+      const price = Number(el('price').value||0);
+      const down  = Number(el('down').value||0);
+      const n     = clamp(Number(el('months').value||1),1,360);
+      const P = Math.max(0, price - down);
+
+      const affirmAPR = Math.max(0, Number(el('affirmAPR').value||0));
+      const cardAPR   = Math.max(0, Number(el('cardAPR').value||0));
+      const storeAPR  = Math.max(0, Number(el('storeAPR').value||0));
+      const promo     = clamp(Number(el('promo').value||0),0,60);
+
+      const payNow = { monthly: P, totalInterest:0, totalPaid:P, note:'One-time payment' };
+
+      const affirmMonthly = simpleMonthly(P, affirmAPR, n);
+      const affirmTotal = affirmMonthly*n; 
+      const affirm = { monthly: affirmMonthly, totalInterest: affirmTotal - P, totalPaid: affirmTotal, note:`Simple interest at ${affirmAPR}%` };
+
+      const ccMonthly = amortizedMonthly(P, cardAPR, n);
+      const ccTotal = ccMonthly*n;
+      const card = { monthly: ccMonthly, totalInterest: ccTotal - P, totalPaid: ccTotal, note:`Compounding at ${cardAPR}% APR` };
+
+      const store = storeFinancing(P, storeAPR, n, promo);
+
+      const rows = [
+        { name:'Pay Now',               color:'var(--ok)',     ...payNow },
+        { name:'Affirm (Simple)',       color:'var(--accent)', ...affirm },
+        { name:'Store Financing',       color:'var(--warn)',   ...store },
+        { name:'Credit Card (APR)',     color:'var(--danger)', ...card  }
+      ];
+
+      renderKPIs(price, down, n, rows);
+      renderTable(rows);
+      renderGraph(P, n, affirmAPR, cardAPR, storeAPR, promo);
+    }
+
+    function money(x){ return x.toLocaleString(undefined,{style:'currency', currency:'USD', maximumFractionDigits:2}); }
+
+    function renderKPIs(price, down, n, rows){
+      const k = el('kpis');
+      const minMonthly = rows.reduce((m,r)=>Math.min(m,r.monthly), Infinity);
+      const minObj = rows.find(r=>r.monthly===minMonthly);
+      const minTotal  = rows.reduce((m,r)=>Math.min(m,r.totalPaid), Infinity);
+      const minTotalObj = rows.find(r=>r.totalPaid===minTotal);
+
+      k.innerHTML = `
+        <div class="kpi"><div class="v">${money(price)}</div><small>Price</small></div>
+        <div class="kpi"><div class="v">${money(down)}</div><small>Down payment</small></div>
+        <div class="kpi"><div class="v">${n} mo</div><small>Repayment horizon</small></div>
+        <div class="kpi"><div class="v" style="color:${minObj.color}">${money(minMonthly)}</div><small>Lowest monthly: ${minObj.name}</small></div>
+        <div class="kpi"><div class="v" style="color:${minTotalObj.color}">${money(minTotal)}</div><small>Lowest total paid: ${minTotalObj.name}</small></div>
+      `;
+    }
+
+    function renderTable(rows){
+      const tb = el('table').querySelector('tbody');
+      tb.innerHTML = rows.map(r=>`
+        <tr>
+          <td style="color:${r.color}; font-weight:600">${r.name}</td>
+          <td>${money(r.monthly)}</td>
+          <td>${money(r.totalInterest)}</td>
+          <td>${money(r.totalPaid)}</td>
+          <td style="color:var(--muted)">${r.note}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderGraph(P, n, affirmAPR, cardAPR, storeAPR, promo){
+      const g = el('graph');
+      const affirmBal = balancesSimple(P, affirmAPR, n);
+      const cardBal   = balancesAmortized(P, cardAPR, n);
+      const storeBal  = (n<=promo)
+        ? Array.from({length:n+1}, (_,i)=>P*(1 - i/n))
+        : balancesAmortized(P, storeAPR, n);
+      const payNowBal = Array.from({length:n+1}, (_,i)=> i===0?P:0);
+
+      const maxY = Math.max(...affirmBal, ...cardBal, ...storeBal, ...payNowBal) || 1;
+
+      function pathFor(arr){
+        const w = 100, h = 100; // viewBox coordinates
+        return arr.map((v,idx)=>{
+          const x = (idx/n)*w;
+          const y = h - (v/maxY)*h;
+          return `${idx===0?'M':'L'}${x.toFixed(2)},${y.toFixed(2)}`;
+        }).join(' ');
+      }
+
+      const payNowPath   = pathFor(payNowBal);
+      const affirmPath   = pathFor(affirmBal);
+      const storePath    = pathFor(storeBal);
+      const cardPath     = pathFor(cardBal);
+
+      const endPoint = (arr)=>{
+        const w=100,h=100; const x=((arr.length-1)/n)*w; const y = h - (arr[arr.length-1]/maxY)*h; return {x,y};
+      };
+      const epPay   = endPoint(payNowBal);
+      const epAff   = endPoint(affirmBal);
+      const epStore = endPoint(storeBal);
+      const epCard  = endPoint(cardBal);
+
+      g.innerHTML = `
+        <div class="line">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+            <path d="${payNowPath}" fill="none" stroke="var(--ok)" stroke-width="3" stroke-dasharray="2 4" />
+            <path d="${affirmPath}" fill="none" stroke="var(--accent)" stroke-width="2.8" />
+            <path d="${storePath}" fill="none" stroke="var(--warn)" stroke-width="2.8" stroke-dasharray="6 3" />
+            <path d="${cardPath}" fill="none" stroke="var(--danger)" stroke-width="2.8" />
+            <circle cx="${epPay.x}"   cy="${epPay.y}"   r="1.6" fill="var(--ok)" />
+            <circle cx="${epAff.x}"   cy="${epAff.y}"   r="1.6" fill="var(--accent)" />
+            <circle cx="${epStore.x}" cy="${epStore.y}" r="1.6" fill="var(--warn)" />
+            <circle cx="${epCard.x}"  cy="${epCard.y}"  r="1.6" fill="var(--danger)" />
+          </svg>
+        </div>`;
+    }
+
+    ['price','down','months','score','affirmAPR','cardAPR','storeAPR','promo'].forEach(id=>{
+      el(id).addEventListener('input', compute);
+      el(id).addEventListener('change', compute);
+    });
+
+    el('exportBtn').addEventListener('click', ()=>{
+      const data = {
+        price: Number(el('price').value),
+        down: Number(el('down').value),
+        months: Number(el('months').value),
+        score: Number(el('score').value),
+        affirmAPR: Number(el('affirmAPR').value),
+        cardAPR: Number(el('cardAPR').value),
+        storeAPR: Number(el('storeAPR').value),
+        promo: Number(el('promo').value)
+      };
+      const blob = new Blob([JSON.stringify(data,null,2)], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'bnpl_scenario.json'; a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    compute();
+  </script>
+</body>
+</html>
